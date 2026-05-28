@@ -1,0 +1,1000 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="ICEQuiz" />
+  <meta name="theme-color" content="#060e1f" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="logo.png" />
+  <title>ICEQuiz</title>
+  <style>
+    :root {
+      --bg:      #060e1f;
+      --surface: #0d1e3d;
+      --card:    #132a52;
+      --border:  #1e3f72;
+      --accent:  #1e6bfa;
+      --text:    #e8f0ff;
+      --muted:   #7a9ed4;
+      --correct: #14a068;
+      --wrong:   #c0392b;
+      --opt-a:   #1565c0;
+      --opt-b:   #1a6e8a;
+      --opt-c:   #0e5580;
+      --opt-d:   #1e3f99;
+
+      /* Safe area insets for notched phones */
+      --safe-top:    env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      height: 100%;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      -webkit-tap-highlight-color: transparent;
+      overscroll-behavior: none;
+    }
+
+    body {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      min-height: 100dvh;
+    }
+
+    /* ─── Screens ─── */
+    .screen {
+      display: none;
+      width: 100%;
+      max-width: 860px;
+      padding: 16px 16px calc(16px + var(--safe-bottom));
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+      flex: 1;
+    }
+    .screen.active { display: flex; }
+
+    /* ─── Logo SVG ─── */
+    .logo-mark {
+      width: 120px;
+      height: 120px;
+    }
+    .logo-mark img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      border-radius: 50%;
+    }
+    .logo-mark .logo-svg-fallback { display: none; }
+    .logo-mark img.broken + .logo-svg-fallback { display: block; }
+
+    /* ─── Top bar ─── */
+    .top-bar {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      padding: calc(var(--safe-top) + 8px) 16px 8px;
+      background: rgba(6,14,31,.9);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      z-index: 100;
+      gap: 8px;
+    }
+    .top-bar.visible { display: flex; }
+    .top-bar .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 900;
+      font-size: 1.1rem;
+    }
+    .top-bar .brand img {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      object-fit: cover;
+    }
+    .top-bar .brand .brand-svg { display: none; }
+    .top-bar .brand img.broken + .brand-svg { display: block; }
+    .top-bar .game-pin { font-size: .8rem; color: var(--muted); text-align: center; }
+    .top-bar .game-pin span { color: var(--text); font-weight: 700; letter-spacing: 2px; }
+    .top-bar #top-score { font-weight: 800; color: var(--accent); font-size: .95rem; white-space: nowrap; }
+    .topbar-spacer { height: calc(var(--safe-top) + 56px); }
+
+    /* ─── Start screen ─── */
+    #screen-start {
+      justify-content: center;
+      min-height: 100dvh;
+      gap: 20px;
+      padding-top: 32px;
+    }
+    #screen-start .app-logo { width: 140px; height: 140px; }
+    #screen-start .app-logo img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      border-radius: 50%;
+      filter: drop-shadow(0 0 24px rgba(30,107,250,.5));
+    }
+    #screen-start .app-name {
+      font-size: clamp(2rem, 8vw, 3rem);
+      font-weight: 900;
+      letter-spacing: 2px;
+      color: var(--text);
+      text-shadow: 0 0 40px rgba(30,107,250,.7);
+    }
+    #screen-start .tagline { color: var(--muted); font-size: 1rem; margin-top: -8px; }
+
+    /* ─── Lobby host ─── */
+    #screen-lobby-host { justify-content: center; gap: 16px; min-height: calc(100dvh - 80px); }
+    .big-pin {
+      font-size: clamp(3rem, 14vw, 5.5rem);
+      font-weight: 900;
+      letter-spacing: clamp(6px, 3vw, 14px);
+      text-shadow: 0 0 48px rgba(30,107,250,.55);
+    }
+    .player-list { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; max-width: 600px; }
+    .player-badge {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 16px;
+      font-weight: 600;
+      font-size: .9rem;
+      animation: popIn .3s ease;
+    }
+    @keyframes popIn {
+      from { transform: scale(.5); opacity: 0; }
+      to   { transform: scale(1); opacity: 1; }
+    }
+
+    /* ─── Join screen ─── */
+    #screen-lobby { justify-content: center; min-height: 100dvh; }
+    .pin-box {
+      background: var(--card);
+      border: 2px solid var(--border);
+      border-radius: 20px;
+      padding: 32px 28px;
+      width: 100%;
+      max-width: 420px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .pin-box h2 { font-size: 1.5rem; text-align: center; }
+    .pin-box input {
+      width: 100%;
+      padding: 16px 18px;
+      font-size: 1.3rem;
+      text-align: center;
+      background: var(--surface);
+      border: 2px solid var(--border);
+      border-radius: 12px;
+      color: var(--text);
+      font-family: inherit;
+      outline: none;
+      transition: border-color .2s;
+      -webkit-appearance: none;
+    }
+    .pin-box input:focus { border-color: var(--accent); }
+    .pin-box .pin-field { letter-spacing: 8px; font-size: 1.6rem; }
+    .pin-box .name-field { letter-spacing: 1px; font-size: 1rem; }
+
+    /* ─── Waiting screen ─── */
+    #screen-waiting { justify-content: center; min-height: calc(100dvh - 80px); gap: 12px; }
+    #screen-waiting .wait-icon { font-size: 4rem; animation: pulse 1.4s ease-in-out infinite; }
+    @keyframes pulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.1); } }
+
+    /* ─── Question screen ─── */
+    #screen-question { padding-top: 8px; }
+    .question-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      width: 100%;
+      font-size: .85rem;
+      color: var(--muted);
+    }
+    .progress-bar-wrap { width: 100%; height: 5px; background: var(--surface); border-radius: 99px; overflow: hidden; }
+    .progress-bar { height: 100%; background: var(--accent); transition: width .3s ease; }
+
+    .timer-ring { position: relative; width: 72px; height: 72px; flex-shrink: 0; }
+    .timer-ring svg { transform: rotate(-90deg); }
+    .timer-ring circle { fill: none; stroke-width: 6; }
+    .timer-ring .ring-bg   { stroke: var(--surface); }
+    .timer-ring .ring-fill { stroke: var(--accent); stroke-linecap: round; transition: stroke-dashoffset .1s linear, stroke .3s; }
+    .timer-ring .ring-text {
+      position: absolute; inset: 0;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.4rem; font-weight: 800;
+    }
+
+    .question-card {
+      background: var(--card);
+      border: 2px solid var(--border);
+      border-radius: 16px;
+      padding: clamp(16px, 4vw, 28px) clamp(16px, 5vw, 32px);
+      text-align: center;
+      font-size: clamp(1rem, 3.5vw, 1.4rem);
+      font-weight: 700;
+      line-height: 1.45;
+      width: 100%;
+    }
+
+    .answer-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      width: 100%;
+    }
+    .answer-btn {
+      position: relative;
+      background: var(--opt-a);
+      border: none;
+      border-radius: 14px;
+      padding: clamp(16px, 4vw, 22px) 16px;
+      font-size: clamp(.9rem, 2.5vw, 1.05rem);
+      font-weight: 700;
+      color: var(--text);
+      cursor: pointer;
+      transition: transform .12s, filter .12s, background .2s;
+      text-align: left;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-height: clamp(68px, 14vw, 84px);
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+    }
+    .answer-btn:hover:not(:disabled) { transform: translateY(-3px); filter: brightness(1.15); }
+    .answer-btn:active:not(:disabled) { transform: scale(.97); }
+    .answer-btn:nth-child(1) { background: var(--opt-a); }
+    .answer-btn:nth-child(2) { background: var(--opt-b); }
+    .answer-btn:nth-child(3) { background: var(--opt-c); }
+    .answer-btn:nth-child(4) { background: var(--opt-d); }
+    .answer-btn .shape { font-size: 1.2rem; flex-shrink: 0; width: 28px; text-align: center; }
+    .answer-btn.correct { background: var(--correct) !important; }
+    .answer-btn.wrong   { background: var(--wrong)   !important; opacity: .65; }
+    .answer-btn:disabled { cursor: default; }
+
+    /* ─── Feedback screen ─── */
+    #screen-feedback { justify-content: center; min-height: calc(100dvh - 80px); gap: 14px; }
+    .feedback-icon { font-size: clamp(3.5rem, 12vw, 5rem); animation: bounceIn .4s ease; }
+    @keyframes bounceIn {
+      0%   { transform: scale(.3); opacity: 0; }
+      60%  { transform: scale(1.2); }
+      100% { transform: scale(1);  opacity: 1; }
+    }
+    .feedback-label { font-size: clamp(1.5rem, 6vw, 2rem); font-weight: 900; }
+    .feedback-pts   { font-size: 1.1rem; color: var(--muted); }
+    .score-display  { font-size: clamp(2rem, 8vw, 2.8rem); font-weight: 900; color: var(--accent); }
+
+    /* ─── Leaderboard ─── */
+    #screen-leaderboard { gap: 14px; }
+    #screen-leaderboard h2 { font-size: clamp(1.4rem, 5vw, 2rem); font-weight: 900; }
+    .leaderboard-list { width: 100%; max-width: 500px; display: flex; flex-direction: column; gap: 8px; }
+    .lb-row {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 18px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      animation: slideIn .3s ease both;
+    }
+    @keyframes slideIn { from { transform: translateX(-24px); opacity: 0; } to { transform: none; opacity: 1; } }
+    .lb-rank { font-size: 1.3rem; width: 34px; text-align: center; flex-shrink: 0; }
+    .lb-name { flex: 1; font-weight: 700; font-size: .95rem; }
+    .lb-score { font-weight: 800; color: var(--accent); font-size: 1.1rem; }
+
+    /* ─── Final screen ─── */
+    #screen-final { gap: 16px; }
+    #screen-final h2 { font-size: clamp(1.5rem, 5vw, 2.2rem); font-weight: 900; }
+    .final-podium {
+      display: flex;
+      align-items: flex-end;
+      gap: 10px;
+      justify-content: center;
+    }
+    .podium-block { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+    .podium-block .p-name {
+      font-weight: 700;
+      font-size: .8rem;
+      max-width: 80px;
+      text-align: center;
+      word-break: break-word;
+    }
+    .podium-block .p-bar {
+      background: var(--card);
+      border: 2px solid var(--border);
+      border-radius: 8px 8px 0 0;
+      width: 80px;
+      display: flex;
+      align-items: flex-start;
+      justify-content: center;
+      padding-top: 8px;
+      font-size: 1.4rem;
+    }
+    .podium-block.first  .p-bar { height: 130px; background: #14295c; border-color: var(--accent); }
+    .podium-block.second .p-bar { height: 100px; }
+    .podium-block.third  .p-bar { height: 78px; }
+
+    /* ─── Host setup ─── */
+    #screen-host-setup { gap: 16px; }
+    #screen-host-setup h2 { font-size: 1.6rem; }
+    .quiz-editor { width: 100%; max-width: 700px; display: flex; flex-direction: column; gap: 14px; }
+    .q-block {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .q-block .q-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      color: var(--muted);
+      font-size: .82rem;
+    }
+    .q-block textarea, .q-block input[type="text"] {
+      width: 100%;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 14px;
+      color: var(--text);
+      font-size: .95rem;
+      font-family: inherit;
+      outline: none;
+      resize: vertical;
+      transition: border-color .2s;
+      -webkit-appearance: none;
+    }
+    .q-block textarea:focus, .q-block input[type="text"]:focus { border-color: var(--accent); }
+    .opt-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .opt-input-wrap { display: flex; align-items: center; gap: 8px; }
+    .opt-input-wrap input[type="radio"] { accent-color: var(--accent); width: 18px; height: 18px; cursor: pointer; flex-shrink: 0; }
+    .timer-select {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 10px;
+      color: var(--text);
+      font-size: .85rem;
+      outline: none;
+    }
+    .add-q-btn {
+      background: var(--surface);
+      border: 2px dashed var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      color: var(--muted);
+      font-size: .95rem;
+      cursor: pointer;
+      width: 100%;
+      max-width: 700px;
+      transition: border-color .2s, color .2s;
+      font-family: inherit;
+    }
+    .add-q-btn:hover { border-color: var(--accent); color: var(--text); }
+
+    /* ─── Buttons ─── */
+    .btn {
+      background: var(--accent);
+      color: var(--text);
+      border: none;
+      border-radius: 12px;
+      padding: 15px 32px;
+      font-size: 1rem;
+      font-weight: 800;
+      cursor: pointer;
+      transition: filter .15s, transform .1s;
+      letter-spacing: .4px;
+      font-family: inherit;
+      min-height: 50px;
+      touch-action: manipulation;
+    }
+    .btn:hover  { filter: brightness(1.15); transform: translateY(-2px); }
+    .btn:active { transform: none; filter: brightness(.95); }
+    .btn.wide   { width: 100%; max-width: 360px; }
+    .btn.secondary {
+      background: transparent;
+      border: 2px solid var(--border);
+      color: var(--muted);
+    }
+    .btn.secondary:hover { border-color: var(--accent); color: var(--text); }
+
+    /* ─── Utilities ─── */
+    .row { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+    .divider { width: 100%; max-width: 360px; height: 1px; background: var(--border); }
+    .sub { color: var(--muted); font-size: .9rem; text-align: center; }
+
+    /* ─── Mobile tweaks ─── */
+    @media (max-width: 480px) {
+      .answer-grid { grid-template-columns: 1fr; }
+      .opt-row     { grid-template-columns: 1fr; }
+      .pin-box     { padding: 24px 18px; }
+      .logo-mark   { width: 110px; height: 110px; }
+      #screen-start .app-logo { width: 120px; height: 120px; }
+    }
+    @media (min-width: 700px) {
+      .screen { padding: 24px 32px; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ── Top bar ── -->
+<div class="top-bar" id="top-bar">
+  <div class="brand">ICEQuiz</div>
+  <div class="game-pin">PIN: <span id="top-pin">——</span></div>
+  <div id="top-score">0 pts</div>
+</div>
+
+<!-- ══════════════ START ══════════════ -->
+<div id="screen-start" class="screen active">
+  <div class="app-logo">
+    <img src="logo.png" alt="ICEQuiz logo" onerror="this.style.display='none'; this.nextElementSibling.style.display='block'"/>
+    <svg style="display:none;width:100%;height:100%" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <radialGradient id="bg2" cx="50%" cy="40%"><stop offset="0%" stop-color="#162040"/><stop offset="100%" stop-color="#060e1f"/></radialGradient>
+      </defs>
+      <circle cx="100" cy="100" r="100" fill="url(#bg2)"/>
+      <!-- Coin -->
+      <circle cx="100" cy="90" r="38" fill="#c07820"/>
+      <circle cx="100" cy="90" r="35" fill="#e09020"/>
+      <circle cx="100" cy="90" r="32" fill="#f0a820"/>
+      <ellipse cx="87" cy="78" rx="10" ry="7" fill="rgba(255,240,180,0.35)" transform="rotate(-15,87,78)"/>
+      <text x="100" y="103" text-anchor="middle" font-size="38" font-weight="900" fill="#c0392b" font-family="Arial">₽</text>
+      <!-- Ice cube left -->
+      <polygon points="58,58 100,78 100,128 58,108" fill="rgba(120,190,240,0.42)" stroke="rgba(180,230,255,.9)" stroke-width="2"/>
+      <!-- Ice cube right -->
+      <polygon points="100,78 142,58 142,108 100,128" fill="rgba(80,160,220,0.32)" stroke="rgba(180,230,255,.9)" stroke-width="2"/>
+      <!-- Ice cube top -->
+      <polygon points="58,58 100,38 142,58 100,78" fill="rgba(200,238,255,0.68)" stroke="rgba(180,230,255,.9)" stroke-width="2"/>
+      <!-- Highlight top-left -->
+      <polygon points="78,48 100,38 110,55 88,65" fill="rgba(255,255,255,.3)"/>
+      <!-- Bubbles -->
+      <circle cx="70" cy="82" r="3.5" fill="rgba(255,255,255,.45)" stroke="rgba(200,235,255,.7)" stroke-width=".8"/>
+      <circle cx="81" cy="103" r="2.5" fill="rgba(255,255,255,.4)"/>
+      <circle cx="122" cy="76" r="3"   fill="rgba(255,255,255,.4)"/>
+      <circle cx="132" cy="94" r="2"   fill="rgba(255,255,255,.35)"/>
+      <!-- Shadow drip -->
+      <ellipse cx="100" cy="130" rx="22" ry="5" fill="rgba(100,180,240,.2)"/>
+      <!-- Text -->
+      <text x="100" y="163" text-anchor="middle" font-family="'Segoe UI',Arial,sans-serif">
+        <tspan font-size="28" font-weight="900" fill="white" letter-spacing="1">ICE</tspan><tspan font-size="23" font-weight="500" fill="white">Quiz</tspan>
+      </text>
+      <!-- Snowflake -->
+      <text x="119" y="151" text-anchor="middle" font-size="10" fill="rgba(160,220,255,.9)">❄</text>
+    </svg>
+  </div>
+  <div class="app-name">ICEQuiz</div>
+  <div class="row" style="margin-top:8px;">
+    <button class="btn wide" onclick="goHost()">Host a Game</button>
+    <button class="btn wide secondary" onclick="goJoin()">Join a Game</button>
+  </div>
+</div>
+
+<!-- ══════════════ HOST SETUP ══════════════ -->
+<div id="screen-host-setup" class="screen">
+  <h2>Build Your Quiz</h2>
+  <div class="quiz-editor" id="quiz-editor"></div>
+  <button class="add-q-btn" onclick="addQuestion()">＋ Add Question</button>
+  <div class="row" style="margin-top:4px;">
+    <button class="btn" onclick="hostLaunch()">Launch Game</button>
+    <button class="btn secondary" onclick="showScreen('screen-start')">Cancel</button>
+  </div>
+</div>
+
+<!-- ══════════════ LOBBY HOST ══════════════ -->
+<div id="screen-lobby-host" class="screen">
+  <div class="topbar-spacer"></div>
+  <div class="sub" style="font-size:1rem;">Share this PIN with players</div>
+  <div class="big-pin" id="display-pin">——</div>
+  <img id="join-qr" src="" alt="Scan to join" style="display:none;width:150px;height:150px;border-radius:10px;background:#fff;padding:6px;"/>
+  <div class="sub" style="font-size:.78rem;" id="join-qr-label" hidden>or scan / tap to open</div>
+  <a id="join-url-display" href="#" target="_blank" class="sub" style="display:none;color:var(--accent);word-break:break-all;font-size:.78rem;text-align:center;max-width:340px;"></a>
+  <div class="divider"></div>
+  <div class="sub" id="player-count-label">Waiting for players…</div>
+  <div class="player-list" id="player-list"></div>
+  <button class="btn wide" id="start-game-btn" onclick="startGame()" disabled>Start Game</button>
+</div>
+
+<!-- ══════════════ JOIN ══════════════ -->
+<div id="screen-lobby" class="screen">
+  <div class="pin-box">
+    <h2>Join a Game</h2>
+    <input class="pin-field" type="text" inputmode="numeric" id="pin-input"
+           placeholder="Game PIN" maxlength="6"
+           oninput="this.value=this.value.replace(/\D/g,'').slice(0,6)"
+           onkeydown="if(event.key==='Enter')joinWithPin()"/>
+    <input class="name-field" type="text" id="name-input"
+           placeholder="Your nickname" maxlength="20"
+           onkeydown="if(event.key==='Enter')joinWithPin()"/>
+    <button class="btn" style="width:100%;" onclick="joinWithPin()">Join!</button>
+    <button class="btn secondary" style="width:100%;" onclick="showScreen('screen-start')">Back</button>
+  </div>
+</div>
+
+<!-- ══════════════ WAITING ══════════════ -->
+<div id="screen-waiting" class="screen">
+  <div class="topbar-spacer"></div>
+  <div class="wait-icon">🎮</div>
+  <h2>You're in!</h2>
+  <div id="waiting-name" style="font-size:1.2rem; font-weight:700;"></div>
+  <div class="sub">Waiting for the host to start…</div>
+</div>
+
+<!-- ══════════════ QUESTION ══════════════ -->
+<div id="screen-question" class="screen">
+  <div class="topbar-spacer"></div>
+  <div class="question-meta">
+    <span id="q-counter">Question 1 / 5</span>
+    <div class="timer-ring">
+      <svg width="72" height="72" viewBox="0 0 72 72">
+        <circle class="ring-bg"   cx="36" cy="36" r="30"/>
+        <circle class="ring-fill" id="ring-fill" cx="36" cy="36" r="30"
+                stroke-dasharray="188.5" stroke-dashoffset="0"/>
+      </svg>
+      <div class="ring-text" id="timer-text">20</div>
+    </div>
+  </div>
+  <div class="progress-bar-wrap">
+    <div class="progress-bar" id="progress-bar"></div>
+  </div>
+  <div class="question-card" id="question-text">Loading…</div>
+  <div class="answer-grid" id="answer-grid">
+    <button class="answer-btn" id="btn-0"><span class="shape">▲</span><span class="ans-text"></span></button>
+    <button class="answer-btn" id="btn-1"><span class="shape">◆</span><span class="ans-text"></span></button>
+    <button class="answer-btn" id="btn-2"><span class="shape">●</span><span class="ans-text"></span></button>
+    <button class="answer-btn" id="btn-3"><span class="shape">■</span><span class="ans-text"></span></button>
+  </div>
+  <div class="sub" id="waiting-msg" style="display:none;">⌛ Waiting for others…</div>
+</div>
+
+<!-- ══════════════ ROUND RESULT ══════════════ -->
+<div id="screen-round-result" class="screen">
+  <div class="topbar-spacer"></div>
+  <div class="feedback-icon" id="rr-icon">✅</div>
+  <div class="feedback-label" id="rr-label">Correct!</div>
+  <div id="rr-pts-wrap">
+    <div class="feedback-pts" id="rr-pts">+820 pts this round</div>
+    <div class="sub">Total score</div>
+    <div class="score-display" id="rr-total">820</div>
+  </div>
+  <div class="sub" id="rr-countdown" style="margin-top:16px;font-size:1.1rem;font-weight:700;"></div>
+</div>
+
+<!-- ══════════════ LEADERBOARD ══════════════ -->
+<div id="screen-leaderboard" class="screen">
+  <div class="topbar-spacer"></div>
+  <h2>🏆 Leaderboard</h2>
+  <div class="leaderboard-list" id="leaderboard-list"></div>
+  <button class="btn wide" id="lb-next-btn" onclick="hostNextQuestion()">Next Question</button>
+  <div class="sub" id="lb-waiting" style="display:none;">⌛ Waiting for host…</div>
+</div>
+
+<!-- ══════════════ FINAL ══════════════ -->
+<div id="screen-final" class="screen">
+  <div class="topbar-spacer"></div>
+  <h2>🎉 Final Results!</h2>
+  <div class="final-podium" id="final-podium"></div>
+  <div class="leaderboard-list" id="final-list"></div>
+  <div class="row" style="margin-top:8px;">
+    <button class="btn secondary" onclick="resetToHome()">New Game</button>
+  </div>
+</div>
+
+<script>
+/* ═══════════════ DEFAULT QUIZ DATA ═══════════════ */
+const DEFAULT_QUIZ = [
+  { q:"What is the capital of France?",                    opts:["Paris","London","Berlin","Madrid"],         correct:0, time:20 },
+  { q:"Which planet is known as the Red Planet?",          opts:["Venus","Mars","Jupiter","Saturn"],          correct:1, time:20 },
+  { q:"What is 12 × 12?",                                  opts:["132","144","124","148"],                    correct:1, time:15 },
+  { q:"Who painted the Mona Lisa?",                        opts:["Van Gogh","Picasso","Da Vinci","Rembrandt"],correct:2, time:20 },
+  { q:"Which element has the chemical symbol 'O'?",        opts:["Gold","Osmium","Oxygen","Oganesson"],       correct:2, time:20 },
+];
+
+/* Auto-detects ws:// locally and wss:// when deployed over HTTPS */
+const WS_URL = `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws`;
+
+/* ═══════════════ STATE ═══════════════ */
+let ws            = null;
+let hostMode      = false;
+let players       = [];      // [{name}] — used by host for lobby display
+let editorQuestions = [];
+
+/* per-question state */
+let timeLeft       = 0;
+let timerInterval  = null;
+let answered       = false;
+let totalQuestions = 0;
+let currentQIndex  = 0;
+let pendingResult  = null;   // stores answer_result until reveal
+let rrCountTimer   = null;   // round-result countdown interval
+
+/* ═══════════════ HELPERS ═══════════════ */
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  window.scrollTo(0, 0);
+}
+function showTopBar(show) {
+  document.getElementById('top-bar').classList.toggle('visible', show);
+}
+
+/* ═══════════════ WEBSOCKET ═══════════════ */
+function connectWS() {
+  return new Promise((resolve, reject) => {
+    if (ws && ws.readyState === WebSocket.OPEN) { resolve(); return; }
+    ws = new WebSocket(WS_URL);
+    ws.onopen  = () => resolve();
+    ws.onerror = () => reject(new Error('Cannot reach game server'));
+    ws.onmessage = (e) => { try { handleMsg(JSON.parse(e.data)); } catch(err) { console.error(err); } };
+    ws.onclose = () => {
+      const active = document.querySelector('.screen.active')?.id;
+      if (active && active !== 'screen-start') {
+        console.warn('WebSocket closed');
+      }
+    };
+  });
+}
+
+function wsSend(obj) {
+  if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(obj));
+}
+
+/* ═══════════════ SERVER MESSAGES ═══════════════ */
+function handleMsg(msg) {
+  switch (msg.type) {
+
+    case 'game_created': {
+      const joinBase = (location.hostname === 'localhost' || location.hostname === '127.0.0.1')
+        ? (msg.local_url || location.origin) : location.origin;
+      const joinUrl = `${joinBase}/?pin=${msg.pin}`;
+      document.getElementById('display-pin').textContent = msg.pin;
+      document.getElementById('top-pin').textContent     = msg.pin;
+      document.getElementById('top-score').textContent   = '0 players';
+      const qrEl = document.getElementById('join-qr');
+      qrEl.src = `https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=${encodeURIComponent(joinUrl)}`;
+      qrEl.style.display = 'block';
+      document.getElementById('join-qr-label').removeAttribute('hidden');
+      const urlEl = document.getElementById('join-url-display');
+      urlEl.href = joinUrl;
+      urlEl.textContent = joinUrl;
+      urlEl.style.display = 'block';
+      document.getElementById('start-game-btn').disabled = false;
+      showTopBar(true);
+      renderPlayerList();
+      showScreen('screen-lobby-host');
+      break;
+    }
+
+    case 'players_update':
+      players = msg.players.map(n => ({ name: n }));
+      renderPlayerList();
+      break;
+
+    case 'joined':
+      document.getElementById('top-pin').textContent       = msg.pin;
+      document.getElementById('top-score').textContent     = '0 pts';
+      document.getElementById('waiting-name').textContent  = `Playing as: ${msg.name}`;
+      showTopBar(true);
+      showScreen('screen-waiting');
+      break;
+
+    case 'question':
+      renderQuestion(msg);
+      break;
+
+    case 'answer_result':
+      clearInterval(timerInterval);
+      document.getElementById('top-score').textContent = `${msg.total} pts`;
+      pendingResult = msg;
+      document.getElementById('waiting-msg').style.display = 'block';
+      break;
+
+    case 'reveal':
+      clearInterval(timerInterval);
+      revealThenRoundResult(msg.correct_idx, msg.scores);
+      break;
+
+    case 'game_over':
+      clearInterval(timerInterval);
+      showFinalResults(msg.scores);
+      break;
+
+    case 'error':
+      alert(msg.msg);
+      break;
+
+    case 'host_left':
+      alert('The host disconnected. Game over.');
+      resetToHome();
+      break;
+  }
+}
+
+/* ═══════════════ HOST SETUP ═══════════════ */
+function goHost() {
+  editorQuestions = JSON.parse(JSON.stringify(DEFAULT_QUIZ));
+  renderEditor();
+  showScreen('screen-host-setup');
+}
+
+function renderEditor() {
+  const wrap = document.getElementById('quiz-editor');
+  wrap.innerHTML = '';
+  editorQuestions.forEach((q, i) => {
+    const block = document.createElement('div');
+    block.className = 'q-block';
+    block.innerHTML = `
+      <div class="q-header">
+        <span>Question ${i + 1}</span>
+        <div style="display:flex;gap:10px;align-items:center;">
+          <label>Timer:
+            <select class="timer-select" onchange="editorQuestions[${i}].time=+this.value">
+              ${[10,15,20,30,60].map(t=>`<option value="${t}"${q.time===t?' selected':''}>${t}s</option>`).join('')}
+            </select>
+          </label>
+          <button style="background:none;border:none;color:var(--muted);cursor:pointer;font-size:1.1rem;" onclick="removeQuestion(${i})" title="Remove">✕</button>
+        </div>
+      </div>
+      <textarea rows="2" placeholder="Question text…" oninput="editorQuestions[${i}].q=this.value">${q.q}</textarea>
+      <div class="opt-row">
+        ${q.opts.map((o,j)=>`
+          <div class="opt-input-wrap">
+            <input type="radio" name="correct-${i}" value="${j}" ${q.correct===j?'checked':''} onchange="editorQuestions[${i}].correct=${j}" title="Correct answer"/>
+            <input type="text" placeholder="Option ${j+1}" value="${o}" oninput="editorQuestions[${i}].opts[${j}]=this.value"/>
+          </div>`).join('')}
+      </div>
+      <div style="font-size:.78rem;color:var(--muted);">Select the radio button next to the correct answer.</div>
+    `;
+    wrap.appendChild(block);
+  });
+}
+function addQuestion() {
+  editorQuestions.push({ q:"", opts:["","","",""], correct:0, time:20 });
+  renderEditor();
+  document.getElementById('quiz-editor').lastElementChild.scrollIntoView({ behavior:'smooth' });
+}
+function removeQuestion(i) {
+  if (editorQuestions.length <= 1) { alert("Need at least one question."); return; }
+  editorQuestions.splice(i, 1);
+  renderEditor();
+}
+
+/* ═══════════════ HOST LAUNCH ═══════════════ */
+async function hostLaunch() {
+  if (editorQuestions.some(q => !q.q.trim() || q.opts.some(o => !o.trim()))) {
+    alert("Please fill in all question and option fields."); return;
+  }
+  const quiz = JSON.parse(JSON.stringify(editorQuestions));
+  try {
+    await connectWS();
+  } catch (e) {
+    alert('Cannot reach the game server.\n\nMake sure app.py is running:\n  python app.py'); return;
+  }
+  hostMode = true;
+  players  = [];
+  wsSend({ type: 'create_game', quiz });
+}
+
+function renderPlayerList() {
+  const count = players.length;
+  document.getElementById('player-list').innerHTML =
+    players.map(p => `<div class="player-badge">${p.name}</div>`).join('');
+  document.getElementById('player-count-label').textContent =
+    count === 0 ? 'Waiting for players…' : `${count} player${count !== 1 ? 's' : ''} joined`;
+  if (count > 0) {
+    document.getElementById('top-score').textContent = `${count} player${count !== 1 ? 's' : ''}`;
+  }
+}
+
+function startGame() {
+  wsSend({ type: 'start_game' });
+}
+
+/* ═══════════════ JOIN ═══════════════ */
+function goJoin() { showScreen('screen-lobby'); }
+
+async function joinWithPin() {
+  const pin  = document.getElementById('pin-input').value.trim();
+  const name = document.getElementById('name-input').value.trim() || 'Player';
+  if (pin.length !== 6) { alert('Enter the 6-digit PIN.'); return; }
+  try {
+    await connectWS();
+  } catch (e) {
+    alert('Cannot reach the game server.\n\nMake sure the host has started the server.'); return;
+  }
+  hostMode = false;
+  wsSend({ type: 'join_game', pin, name });
+}
+
+/* ═══════════════ QUESTION ═══════════════ */
+function renderQuestion(msg) {
+  answered       = false;
+  timeLeft       = msg.time;
+  currentQIndex  = msg.index;
+  totalQuestions = msg.total;
+
+  document.getElementById('q-counter').textContent   = `Question ${msg.index + 1} / ${msg.total}`;
+  document.getElementById('question-text').textContent = msg.q;
+  document.getElementById('progress-bar').style.width  = `${(msg.index / msg.total) * 100}%`;
+  pendingResult = null;
+  document.getElementById('waiting-msg').style.display = 'none';
+
+  for (let i = 0; i < 4; i++) {
+    const btn = document.getElementById(`btn-${i}`);
+    btn.disabled = hostMode;
+    btn.classList.remove('correct', 'wrong');
+    btn.querySelector('.ans-text').textContent = msg.opts[i];
+  }
+
+  updateTimerUI(timeLeft, msg.time);
+  showScreen('screen-question');
+
+  clearInterval(timerInterval);
+  timerInterval = setInterval(() => {
+    timeLeft--;
+    updateTimerUI(timeLeft, msg.time);
+    if (timeLeft <= 0) {
+      clearInterval(timerInterval);
+      if (!answered && !hostMode) {
+        // Disable buttons — server will send reveal shortly
+        for (let i = 0; i < 4; i++) document.getElementById(`btn-${i}`).disabled = true;
+      }
+    }
+  }, 1000);
+}
+
+function updateTimerUI(left, total) {
+  document.getElementById('timer-text').textContent = left;
+  const circ = 188.5;
+  document.getElementById('ring-fill').style.strokeDashoffset = circ * (1 - left / total);
+  document.getElementById('ring-fill').style.stroke =
+    left <= 5 ? '#e74c3c' : left <= 10 ? '#f39c12' : 'var(--accent)';
+}
+
+/* ═══════════════ ANSWER ═══════════════ */
+document.querySelectorAll('.answer-btn').forEach((btn, i) => {
+  btn.addEventListener('click', () => selectAnswer(i));
+});
+
+function selectAnswer(idx) {
+  if (answered || hostMode) return;
+  answered = true;
+  clearInterval(timerInterval);
+  for (let i = 0; i < 4; i++) document.getElementById(`btn-${i}`).disabled = true;
+  wsSend({ type: 'answer', idx, time_left: timeLeft });
+}
+
+/* ═══════════════ REVEAL → ROUND RESULT → LEADERBOARD ═══════════════ */
+function revealThenRoundResult(correctIdx, scores) {
+  // Always navigate to question screen so highlights are visible
+  showScreen('screen-question');
+  document.getElementById('waiting-msg').style.display = 'none';
+
+  // Highlight correct / wrong
+  for (let i = 0; i < 4; i++) {
+    const btn = document.getElementById(`btn-${i}`);
+    btn.disabled = true;
+    btn.classList.remove('correct', 'wrong');
+    btn.classList.add(i === correctIdx ? 'correct' : 'wrong');
+  }
+
+  // After 1.5 s show the round result screen
+  setTimeout(() => showRoundResult(scores), 1500);
+}
+
+function showRoundResult(scores) {
+  if (hostMode) {
+    document.getElementById('rr-icon').textContent  = '📊';
+    document.getElementById('rr-label').textContent = 'Round complete';
+    document.getElementById('rr-pts-wrap').style.display = 'none';
+  } else if (pendingResult) {
+    const r = pendingResult;
+    document.getElementById('rr-icon').textContent  = r.correct ? '✅' : '❌';
+    document.getElementById('rr-label').textContent = r.correct ? 'Correct!' : 'Incorrect';
+    document.getElementById('rr-pts').textContent   = r.correct ? `+${r.pts} pts this round` : 'No points this round';
+    document.getElementById('rr-total').textContent = r.total;
+    document.getElementById('rr-pts-wrap').style.display = '';
+  } else {
+    document.getElementById('rr-icon').textContent  = '⏰';
+    document.getElementById('rr-label').textContent = "Time's up!";
+    document.getElementById('rr-pts').textContent   = 'No points this round';
+    document.getElementById('rr-total').textContent = document.getElementById('top-score').textContent.replace(' pts','') || 0;
+    document.getElementById('rr-pts-wrap').style.display = '';
+  }
+  pendingResult = null;
+  showScreen('screen-round-result');
+
+  // 3-second countdown then leaderboard
+  let count = 3;
+  const tick = () => {
+    document.getElementById('rr-countdown').textContent = `Leaderboard in ${count}…`;
+    if (count === 0) { clearInterval(rrCountTimer); showLeaderboard(scores); return; }
+    count--;
+  };
+  clearInterval(rrCountTimer);
+  tick();
+  rrCountTimer = setInterval(tick, 1000);
+}
+
+/* ═══════════════ LEADERBOARD ═══════════════ */
+function showLeaderboard(scores) {
+  document.getElementById('leaderboard-list').innerHTML =
+    scores.slice(0, 8).map((p, i) => `
+      <div class="lb-row" style="animation-delay:${i * .07}s">
+        <div class="lb-rank">${['🥇','🥈','🥉'][i] || `${i+1}.`}</div>
+        <div class="lb-name">${p.name}</div>
+        <div class="lb-score">${p.score.toLocaleString()}</div>
+      </div>`).join('');
+
+  document.getElementById('lb-next-btn').style.display  = hostMode ? 'block' : 'none';
+  document.getElementById('lb-waiting').style.display   = hostMode ? 'none'  : 'block';
+  showScreen('screen-leaderboard');
+}
+
+function hostNextQuestion() {
+  wsSend({ type: 'next_question' });
+}
+
+/* ═══════════════ FINAL ═══════════════ */
+function showFinalResults(scores) {
+  document.getElementById('progress-bar').style.width = '100%';
+  const order   = [scores[1], scores[0], scores[2]].filter(Boolean);
+  const classes = ['second', 'first', 'third'];
+  document.getElementById('final-podium').innerHTML = order.map((p, i) => `
+    <div class="podium-block ${classes[i]}">
+      <div class="p-name">${p.name}</div>
+      <div class="p-bar">${['🥈','🥇','🥉'][i]}</div>
+    </div>`).join('');
+  document.getElementById('final-list').innerHTML = scores.map((p, i) => `
+    <div class="lb-row" style="animation-delay:${i * .07}s">
+      <div class="lb-rank">${i + 1}</div>
+      <div class="lb-name">${p.name}</div>
+      <div class="lb-score">${p.score.toLocaleString()}</div>
+    </div>`).join('');
+  showScreen('screen-final');
+}
+
+/* ═══════════════ AUTO-FILL PIN FROM URL ═══════════════ */
+(function () {
+  const urlPin = new URLSearchParams(location.search).get('pin');
+  if (urlPin && /^\d{6}$/.test(urlPin)) {
+    document.getElementById('pin-input').value = urlPin;
+    showScreen('screen-lobby');
+  }
+})();
+
+/* ═══════════════ RESET ═══════════════ */
+function resetToHome() {
+  hostMode      = false;
+  pendingResult = null;
+  clearInterval(timerInterval);
+  clearInterval(rrCountTimer);
+  if (ws) { ws.close(); ws = null; }
+  showTopBar(false);
+  showScreen('screen-start');
+}
+</script>
+</body>
+</html>

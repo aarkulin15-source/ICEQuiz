@@ -1,0 +1,14 @@
+{
+  "name": "ICEQuiz",
+  "short_name": "ICEQuiz",
+  "description": "A Kahoot-style quiz game",
+  "start_url": ".",
+  "display": "standalone",
+  "background_color": "#060e1f",
+  "theme_color": "#0d1e3d",
+  "orientation": "any",
+  "icons": [
+    { "src": "logo.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "logo.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}
